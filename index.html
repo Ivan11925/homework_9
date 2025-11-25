@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Contact Storage App</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+        padding: 0;
+        background-color: #f7f7f7;
+      }
+      h1 {
+        text-align: center;
+      }
+      form {
+        max-width: 500px;
+        margin: 0 auto 20px auto;
+        padding: 15px;
+        background-color: white;
+        border-radius: 6px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+      }
+      form input {
+        width: calc(50% - 10px);
+        padding: 8px;
+        margin: 5px;
+        box-sizing: border-box;
+      }
+      form input[type="text"],
+      form input[type="email"],
+      form input[type="tel"] {
+        border: 1px solid #ccc;
+        border-radius: 4px;
+      }
+      form button {
+        display: block;
+        width: 100%;
+        padding: 10px;
+        margin-top: 10px;
+        border: none;
+        background-color: #4285f4;
+        color: white;
+        font-size: 1em;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      form button:hover {
+        background-color: #357ae8;
+      }
+      #contactsList {
+        max-width: 700px;
+        margin: 0 auto;
+        background-color: white;
+        border-radius: 6px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+        padding: 10px;
+      }
+      .contact {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 5px;
+        border-bottom: 1px solid #eee;
+        align-items: center;
+      }
+      .contact:last-child {
+        border-bottom: none;
+      }
+      .contact > div {
+        flex: 1;
+        padding: 0 10px;
+        word-break: break-word;
+      }
+      .buttons {
+        flex: 0 0 auto;
+      }
+      .buttons button {
+        margin-left: 5px;
+        background-color: #f44336;
+        border: none;
+        color: white;
+        padding: 5px 10px;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      .buttons button.edit-btn {
+        background-color: #4caf50;
+      }
+      .buttons button:hover {
+        opacity: 0.9;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Зберігання контактів</h1>
+    <form id="contactForm">
+      <input type="text" id="firstName" placeholder="Ім'я" required />
+      <input type="text" id="lastName" placeholder="Прізвище" required />
+      <input
+        type="tel"
+        id="phone"
+        placeholder="Телефон"
+        required
+        pattern="\+?[0-9\-\s]{5,15}"
+      />
+      <input type="email" id="email" placeholder="Електронна адреса" required />
+      <button type="submit">Додати контакт</button>
+      <input type="hidden" id="editIndex" value="" />
+    </form>
+
+    <div id="contactsList"></div>
+
+    <script>
+      let contacts = [];
+
+      function saveContacts() {
+        localStorage.setItem("contacts", JSON.stringify(contacts));
+      }
+
+      function loadContacts() {
+        const stored = localStorage.getItem("contacts");
+        if (stored) {
+          contacts = JSON.parse(stored);
+        }
+      }
+
+      function renderContacts() {
+        const container = document.getElementById("contactsList");
+        container.innerHTML = "";
+        if (contacts.length === 0) {
+          container.innerHTML =
+            '<p style="text-align:center; color: #666;">Контакти відсутні</p>';
+          return;
+        }
+        contacts.forEach((c, index) => {
+          const div = document.createElement("div");
+          div.className = "contact";
+          div.innerHTML = `
+            <div>${c.firstName}</div>
+            <div>${c.lastName}</div>
+            <div>${c.phone}</div>
+            <div>${c.email}</div>
+            <div class="buttons">
+              <button class="edit-btn" onclick="editContact(${index})">Редагувати</button>
+              <button onclick="deleteContact(${index})">Видалити</button>
+            </div>
+          `;
+          container.appendChild(div);
+        });
+      }
+
+      function resetForm() {
+        document.getElementById("contactForm").reset();
+        document.getElementById("editIndex").value = "";
+        document.querySelector('form button[type="submit"]').textContent =
+          "Додати контакт";
+      }
+
+      function addOrUpdateContact(e) {
+        e.preventDefault();
+        const firstName = document.getElementById("firstName").value.trim();
+        const lastName = document.getElementById("lastName").value.trim();
+        const phone = document.getElementById("phone").value.trim();
+        const email = document.getElementById("email").value.trim();
+        const editIndex = document.getElementById("editIndex").value;
+
+        if (editIndex === "") {
+          // Adding new contact
+          contacts.push({ firstName, lastName, phone, email });
+        } else {
+          // Updating existing contact
+          contacts[editIndex] = { firstName, lastName, phone, email };
+        }
+        saveContacts();
+        renderContacts();
+        resetForm();
+      }
+
+      function editContact(index) {
+        const contact = contacts[index];
+        document.getElementById("firstName").value = contact.firstName;
+        document.getElementById("lastName").value = contact.lastName;
+        document.getElementById("phone").value = contact.phone;
+        document.getElementById("email").value = contact.email;
+        document.getElementById("editIndex").value = index;
+        document.querySelector('form button[type="submit"]').textContent =
+          "Зберегти контакт";
+      }
+
+      function deleteContact(index) {
+        if (confirm("Ви впевнені, що хочете видалити цей контакт?")) {
+          contacts.splice(index, 1);
+          saveContacts();
+          renderContacts();
+          resetForm();
+        }
+      }
+
+      document
+        .getElementById("contactForm")
+        .addEventListener("submit", addOrUpdateContact);
+
+      loadContacts();
+      renderContacts();
+    </script>
+  </body>
+</html>
